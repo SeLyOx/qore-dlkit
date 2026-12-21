@@ -106,6 +106,17 @@ PyTorch, TensorFlow or JAX installs the Python packages again, with only what wa
 Run the installer. It removes Lambda Stack and its driver and installs this set in their place. Scripts that you start with
 `python3 train.py` use the new set, and so do `sudo`, services and scheduled jobs.
 
+Compared on 21 December 2026, from Lambda's public [installer](https://lambda.com/install-lambda-stack.sh) and
+[package repository](http://archive.lambdalabs.com/ubuntu/dists/noble/Release). Lambda may have updated since; check their site.
+
+| | Lambda Stack | Qore Deep Learning Kit 2026.12 |
+|---|---|---|
+| NVIDIA driver installed | 570 | 620, or 580 for older cards |
+| PyTorch | 2.7.0 | 2.15.0 |
+| TensorFlow | 2.19.0 | 2.22.0 |
+| Ubuntu 26.04 packages | none | yes |
+| Last package update | 31 December 2025 | December 2026 |
+
 ## Good to know
 
 - An existing NVIDIA driver and Lambda Stack are **replaced**. The installer first asks apt what would happen, and stops if your
