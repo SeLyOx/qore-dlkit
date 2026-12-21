@@ -8,6 +8,7 @@
 <h1 align="center">Qore Deep Learning Kit: NVIDIA driver, CUDA, PyTorch, TensorFlow and JAX installer for Ubuntu</h1>
 
 <p align="center">
+  <a href="https://github.com/SeLyOx/qore-dlkit/stargazers"><img src="https://img.shields.io/github/stars/SeLyOx/qore-dlkit?style=social" alt="GitHub stars"></a>
   <a href="https://github.com/SeLyOx/qore-dlkit/actions/workflows/tests.yml"><img src="https://github.com/SeLyOx/qore-dlkit/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-2026.12%20pre--release-orange" alt="Release: 2026.12 pre-release"></a>
@@ -53,6 +54,8 @@ Restart, then test every GPU:
 ```bash
 qore-dlkit check
 ```
+
+**If it works for you, please [star the repository](https://github.com/SeLyOx/qore-dlkit) (top right). It helps others find it.**
 
 ## What you get
 
@@ -139,8 +142,6 @@ Compared on 21 December 2026, from Lambda's public [installer](https://lambda.co
 ## Contributing
 
 Bug reports and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), and [CHANGELOG.md](CHANGELOG.md) for what changed.
-
-If this saved you time, a star on GitHub helps others find it.
 
 ## Licences
 
