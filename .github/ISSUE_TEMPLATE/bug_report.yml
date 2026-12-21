@@ -1,0 +1,31 @@
+name: Problem with an install
+description: The install stopped, or qore-dlkit check does not pass
+labels: [bug]
+body:
+  - type: input
+    id: ubuntu
+    attributes:
+      label: Ubuntu version
+      placeholder: "24.04"
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      description: The output of `lspci | grep -i nvidia`
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran and what you saw
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The end of `/var/log/qore-dlkit.log`. Remove anything you do not want to share.
+      render: text
