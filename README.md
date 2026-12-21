@@ -140,6 +140,8 @@ Compared on 21 December 2026, from Lambda's public [installer](https://lambda.co
 
 Bug reports and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
+If this saved you time, a star on GitHub helps others find it.
+
 ## Licences
 
 This installer is free under the [MIT licence](LICENSE) and is provided as is, without any
