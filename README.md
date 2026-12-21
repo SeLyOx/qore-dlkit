@@ -75,6 +75,18 @@ Both drivers are NVIDIA long-term support branches. Ubuntu 22.04 gets PyTorch 2.
 JupyterLab, Keras, Triton, NumPy, pandas, scikit-learn, Matplotlib, TensorBoard, `pynvml` and the NCCL developer files are included.
 Exact Python versions are in [`locks/`](locks).
 
+### What's included
+
+- **Multi-GPU:** NCCL, and on NVSwitch servers (HGX / DGX) NVIDIA Fabric Manager, installed and turned on automatically.
+  `qore-dlkit check` trains on every GPU. Tested so far on a single-GPU computer only.
+- **cuDNN, NCCL and NVIDIA's other CUDA libraries,** in the versions each framework was built with.
+- **Docker with GPU support** (NVIDIA Container Toolkit): optional, with `--docker` or the choice screen.
+- **Updates:** the driver stays on NVIDIA's long-term 620 branch (580 for older cards) and gets NVIDIA's fixes through
+  `sudo apt upgrade`. New framework versions come with each kit release: run the install command again. The new set is
+  installed beside the old one, and `qore-dlkit rollback` goes back.
+- **Only official sources:** NVIDIA's CUDA apt repository, Ubuntu's archive, PyPI and download.pytorch.org. No third-party
+  apt repository.
+
 ## Use
 
 Open a new terminal. `python3`, `pip` and `jupyter lab` are ready.
@@ -119,6 +131,8 @@ Compared on 21 December 2026, from Lambda's public [installer](https://lambda.co
 | TensorFlow | 2.19.0 | 2.22.0 |
 | Ubuntu 26.04 packages | none | yes |
 | Last package update | 31 December 2025 | December 2026 |
+| How updates arrive | `sudo apt dist-upgrade` from Lambda's repository | driver: `sudo apt upgrade`; frameworks: run the install command again |
+| Undo an update | - | `qore-dlkit rollback` |
 
 ## Good to know
 
