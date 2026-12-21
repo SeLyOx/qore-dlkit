@@ -142,6 +142,7 @@ Compared on 21 December 2026, from Lambda's public [installer](https://lambda.co
 ## Contributing
 
 Bug reports and fixes are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md), and [CHANGELOG.md](CHANGELOG.md) for what changed.
+Security problems: please report them privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Licences
 
