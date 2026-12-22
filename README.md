@@ -42,7 +42,7 @@ or without Secure Boot.
 wget -nv -O- https://raw.githubusercontent.com/SeLyOx/qore-dlkit/main/install-qore-dlkit.sh | bash
 ```
 
-Or from a copy of this repository, which is the only way while the repository is private:
+Or from a copy of this repository:
 
 ```bash
 sudo bash install-qore-dlkit.sh
