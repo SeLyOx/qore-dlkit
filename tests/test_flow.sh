@@ -40,10 +40,12 @@ case "$n" in
   docker) [[ "$1" != info ]] || { [[ -e "$S/etc/docker/daemon.json" ]] && echo '{"nvidia":{},"runc":{}}' || echo '{"runc":{}}'; } ;;
   nvidia-ctk) [[ ! -e "$S/ctkfail" ]] || exit 1; mkdir -p "$S/etc/docker"; echo '{"runtimes": {"nvidia": {}}}' > "$S/etc/docker/daemon.json" ;;
   python3) [[ "$*" == *"-m venv"* ]] || exit 1; for d; do :; done; mkdir -p "$d/bin" "$d"/lib/python3.{10,12,14}/site-packages; ln -s "$S/bin/python" "$d/bin/python" ;;
-  python) case "$*" in *"pip install"*) p=""; for a; do [[ "$p" != -r ]] || cp "$a" "$S/used-$(basename "$a")"; p=$a; done; [[ "$*" != *--target* ]] || mkdir -p "${@: -1}"; [[ ! -e "$S/pipfail" ]] ;; "-s -") if grep -q "import tensorflow"; then echo "TF_GPU=$TF_GPU" >> "$S/calls"; [[ ! -e "$S/tfrc" ]] || exit "$(cat "$S/tfrc")"; else [[ ! -e "$S/checkfail" ]]; fi ;; esac ;;
+  python) case "$*" in *"pip install"*) p=""; for a; do [[ "$p" != -r ]] || cp "$a" "$S/used-$(basename "$a")"; p=$a; done; [[ "$*" != *--target* ]] || mkdir -p "${@: -1}"; [[ ! -e "$S/pipfail" ]] ;; "-s -"|"-u -s -") in=$(cat); [[ -z "${CUDA_VISIBLE_DEVICES+x}" ]] || echo "CVD=$CUDA_VISIBLE_DEVICES" >> "$S/calls"; if grep -q "import tensorflow" <<< "$in"; then echo "TF_GPU=$TF_GPU" >> "$S/calls"; [[ ! -e "$S/tfrc" ]] || exit "$(cat "$S/tfrc")"
+      elif grep -q "nccl.all_reduce" <<< "$in"; then echo "MULTI" >> "$S/calls"; exit "$(cat "$S/multirc" 2>/dev/null || echo 0)"; else [[ ! -e "$S/checkfail" ]]; fi ;; esac ;;
+  nvidia-smi) case "$1" in --query-gpu=*) cat "$S/smi" 2>/dev/null ;; topo) echo "        GPU0    GPU1"; echo "GPU0     X      PIX"; echo ""; echo "Legend: long text" ;; esac ;;
 esac
 M
-  chmod +x "$S/bin/mock"; for c in lspci uname df mokutil curl apt-get apt-cache dpkg-query dpkg modinfo dkms sudo python3 python systemctl nvidia-ctk; do ln -s mock "$S/bin/$c"; done
+  chmod +x "$S/bin/mock"; for c in lspci uname df mokutil curl apt-get apt-cache dpkg-query dpkg modinfo dkms sudo python3 python systemctl nvidia-ctk nvidia-smi; do ln -s mock "$S/bin/$c"; done
   echo '01:00.0 "0300" "10de" "2684" -ra1 "1043" "889a"' > "$S/lspci"
   # the key fixture is not NVIDIA's real file
   sed -i "s/^  \[2[46].04\]=.*/&/; s/d2a6b11c096396d868758b86dab1823b25e14d70333f1dfa74da5ddaf6a06dba/$(echo key | sha256sum | cut -d' ' -f1)/" "$S/srv/install-qore-dlkit.sh"
@@ -188,4 +190,22 @@ t "answer y: logged as such" 'has "(by answer y):"'
 new nanswer; printf '#!/bin/sh\necho cuda >&2\n' > "$S/bin/whiptail"; chmod +x "$S/bin/whiptail"   # never the real, waiting one
 printf 'n\n' | env S="$S" PATH="$S/bin:/usr/bin:/bin" QORE_URL=http://q script -qec "bash $S/srv/install-qore-dlkit.sh" /dev/null > "$S/out" 2>&1; r=$?
 t "answer n: stops, nothing installed, nothing accepted" '(( r != 0 )) && has "Stopped. Nothing was installed." && ! has "Licences accepted" && ! logged "^apt-get" && [[ ! -e "$S/driver" ]]'
+# The check: a line per GPU, a narrow slot, and several GPUs working together (or hanging).
+new hw; q --yes; printf '0, NVIDIA GeForce RTX 4090, 24564, 4, 16, 16\n1, NVIDIA GeForce RTX 4090, 24564, 4, 4, 16\n' > "$S/smi"
+mkdir -p "$S/sys/module/nvidia"; echo 620.70.10 > "$S/sys/module/nvidia/version"; cmd check; r=$?
+t "check: a line per GPU, a narrow slot named, one GPU: no multi-GPU test" '(( r == 0 )) && has "GPU 0: NVIDIA GeForce RTX 4090, 24 GB, PCIe gen 4 x16" && has "GPU 1 runs at PCIe x4; it can use x16" && ! logged "^MULTI"'
+{ gpu 1 2684; gpu 2 2684; } > "$S/lspci"; cmd check; r=$?
+t "two GPUs: links shown, tested together" '(( r == 0 )) && logged "^MULTI" && has "How the GPUs are connected" && has "GPU0     X      PIX" && ! has "Legend"'
+echo 1 > "$S/multirc"; cmd check; r=$?; t "two GPUs that fail together: FAILED" '(( r != 0 )) && has "FAILED"'
+echo 124 > "$S/multirc"; cmd check; r=$?; t "two GPUs that hang: FAIL with the BIOS hint" '(( r != 0 )) && has "no answer within 3 minutes" && has "IOMMU"'
+echo 139 > "$S/multirc"; cmd check; r=$?; t "multi-GPU test crashes: FAIL with its exit status" '(( r != 0 )) && has "the test stopped (exit status 139)"'
+echo 137 > "$S/multirc"; cmd check; r=$?; t "multi-GPU test killed after the grace time: the hang message" '(( r != 0 )) && has "no answer within 3 minutes"'
+E=(CUDA_VISIBLE_DEVICES=0); rm "$S/multirc"; cmd check; E=(A=1); t "a hidden GPU in the user's shell: every GPU is still tested" '! logged "^CVD="'
+new multiinst; { gpu 1 2684; gpu 2 2684; } > "$S/lspci"; echo 1 > "$S/multirc"; mkdir -p "$S/sys/module/nvidia"; echo 620.70.10 > "$S/sys/module/nvidia/version"; q --yes; r=$?
+t "install on GPUs that do not work together: installed, clearly told" '(( r == 0 )) && [[ -L "$S/opt/qore/current" ]] && has "do not work together yet" && ! has "this computer is ready"'
+t "...and the warning is repeated at the very end" '[[ "$(grep -v "^ *$" "$S/out" | tail -n 2 | head -n 1)" == *"do not work together yet"* ]]'
+E=(INSTALLING=true); cmd check; r=$?; E=(A=1); t "INSTALLING in the user's shell does not soften a plain check" '(( r != 0 )) && has "FAILED"'
+new nopt; { gpu 1 2684; gpu 2 2684; } > "$S/lspci"; q --yes --skip=pytorch; mkdir -p "$S/sys/module/nvidia"; echo 620.70.10 > "$S/sys/module/nvidia/version"; cmd check
+t "two GPUs without PyTorch: no multi-GPU test" '! logged "^MULTI"'
+new garb; q --yes; mkdir -p "$S/sys/module/nvidia"; echo 620.70.10 > "$S/sys/module/nvidia/version"; echo "garbage" > "$S/smi"; cmd check; r=$?; t "unreadable nvidia-smi output: no line, no error" '(( r == 0 )) && ! has "GPU 0:"'
 echo "test_flow: pass=$pass fail=$fail"; (( fail == 0 ))

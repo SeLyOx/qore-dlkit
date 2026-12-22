@@ -54,6 +54,8 @@ PARTS="cuda pytorch tensorflow jax"   # what is installed besides the driver; th
 SCREEN=false
 ADD_PARTS="" SKIP_PARTS=""         # --all / --docker and --skip, applied on top of the earlier choice
 DOCKER_PROBLEM=""
+INSTALLING=false                # the check runs inside an install: GPUs that fail together are a warning there
+GPUS_APART=false                # set by that check, repeated at the end of the install
 ACCEPTED=""                      # how the licences were accepted (confirm); written to the log
 TERMS="https://www.nvidia.com/en-us/drivers/nvidia-license/
   https://docs.nvidia.com/cuda/eula/index.html
@@ -602,8 +604,31 @@ approve_key() {
 }
 
 # ----- proving it ------------------------------------------------------------------
+# One line per GPU. The link width is compared with what the card and slot allow; the generation is not, because it drops
+# when the GPU is idle.
+gpu_summary() {
+  local q i name mem gen w wmax
+  have nvidia-smi || return 0
+  q=$(timeout 30 nvidia-smi --query-gpu=index,name,memory.total,pcie.link.gen.max,pcie.link.width.current,pcie.link.width.max \
+        --format=csv,noheader,nounits 2>/dev/null | sed 's/, */,/g' || true)
+  while IFS=, read -r i name mem gen w wmax; do
+    [[ "$i" =~ ^[0-9]+$ ]] || continue
+    if [[ "$mem" =~ ^[0-9]+$ ]]; then mem="$(( (mem + 512) / 1024 )) GB"; fi
+    note "GPU ${i}: ${name}, ${mem}, PCIe gen ${gen} x${w}"
+    if [[ "$w" =~ ^[0-9]+$ && "$wmax" =~ ^[0-9]+$ ]] && (( w < wmax )); then
+      note "NOTE  GPU ${i} runs at PCIe x${w}; it can use x${wmax}. Normal when cards share the slots' lanes; otherwise check the slot or riser."
+    fi
+  done <<< "$q"
+  return 0
+}
+
 check_release() {   # <release>
   local d="${ROOT}/$1" rc=0 g tf_gpu=1 tf_rc=0
+  multi_failed() {   # <exit status of the multi-GPU test>
+    if (( $1 == 124 || $1 == 137 )); then note "FAIL  GPUs together: no answer within 3 minutes - the GPUs cannot talk to each other. On servers, check the IOMMU and PCIe ACS settings in the BIOS."
+    elif (( $1 != 1 )); then note "FAIL  GPUs together: the test stopped (exit status $1)."; fi
+    if $INSTALLING; then GPUS_APART=true; else rc=1; fi
+  }
   [[ -x "${d}/main/bin/python" ]] || die "Qore Deep Learning Kit is not installed. Run the install link first."
   say "Testing the GPUs (release $1)"
   if [[ -z "$(loaded_driver)" ]]; then
@@ -615,7 +640,9 @@ check_release() {   # <release>
     die "A new NVIDIA driver is installed but the old one is still running. Restart the computer and run: qore-dlkit check"
   fi
   note "Driver $(loaded_driver), kernel $(uname -r)"
-  PARTS="$PARTS" GPUS_ON_BUS=$(gpu_ids | grep -c . || true) XLA_PYTHON_CLIENT_PREALLOCATE=false "${d}/main/bin/python" -s - <<'PY' || rc=1
+  gpu_summary
+  # Every GPU is tested, whatever CUDA_VISIBLE_DEVICES the user's shell has.
+  env -u CUDA_VISIBLE_DEVICES PARTS="$PARTS" GPUS_ON_BUS="$(gpu_ids | grep -c . || true)" XLA_PYTHON_CLIENT_PREALLOCATE=false "${d}/main/bin/python" -s - <<'PY' || rc=1
 import os, sys
 bad = 0
 def check(name, fn):
@@ -663,11 +690,57 @@ def jax_check():
 if "jax" in parts: check("JAX", jax_check)
 sys.exit(1 if bad else 0)
 PY
+  # Several GPUs: they must also work together. A hang here (often the IOMMU or PCIe ACS setting on servers) is a FAIL, not a stuck check.
+  # During an install it is a warning: the kit works on each GPU, and a BIOS setting must not lock anyone out of it.
+  if has_part pytorch && (( $(gpu_ids | grep -c . || true) > 1 )); then
+    if have nvidia-smi; then
+      note "How the GPUs are connected (nvidia-smi topo -m):"
+      { timeout 30 nvidia-smi topo -m 2>/dev/null | sed -n '1,/^[[:space:]]*$/p' | sed 's/^/      /'; } || true
+    fi
+    timeout --foreground -k 10 180 env -u CUDA_VISIBLE_DEVICES "${d}/main/bin/python" -u -s - <<'PY' || multi_failed $?
+import sys, time, torch
+n, bad = torch.cuda.device_count(), 0
+if n < 2:
+    print(f"    NOTE  GPUs together: not tested, PyTorch sees {n} GPU(s)"); sys.exit(0)
+def check(name, fn):
+    global bad
+    try: print(f"    PASS  {name}: {fn()}")
+    except Exception as e:
+        bad += 1
+        print(f"    FAIL  {name}: {type(e).__name__}: {str(e)[:400]}")
+def sync():
+    for i in range(n): torch.cuda.synchronize(i)
+def copies():
+    pairs = [(i, j) for i in range(n) for j in range(n) if i != j]
+    x = [torch.arange(1 << 20, dtype=torch.float32, device=f"cuda:{i}") for i in range(n)]
+    for i, j in pairs:
+        if not torch.equal(x[i].to(f"cuda:{j}").cpu(), x[i].cpu()): raise RuntimeError(f"GPU {i} to GPU {j} gave wrong data")
+    direct = sum(torch.cuda.can_device_access_peer(i, j) for i, j in pairs)
+    return f"all {len(pairs)} pairs correct; direct (peer-to-peer) on {direct} of {len(pairs)}"
+def all_reduce():
+    from torch.cuda import nccl
+    size = 1 << 24
+    t = [torch.full((size,), float(i + 1), device=f"cuda:{i}") for i in range(n)]
+    if not nccl.is_available(t): raise RuntimeError("PyTorch cannot use NCCL with these GPUs")
+    nccl.all_reduce(t); sync()
+    want = n * (n + 1) / 2
+    for i in range(n):
+        if not bool((t[i] == want).all()): raise RuntimeError(f"GPU {i} has the wrong sum")
+    w = [torch.zeros(size, device=f"cuda:{i}") for i in range(n)]
+    nccl.all_reduce(w); sync(); start = time.perf_counter()
+    for _ in range(5): nccl.all_reduce(w)
+    sync(); s = (time.perf_counter() - start) / 5
+    return f"correct across {n} GPUs (rough speed: {2 * (n - 1) / n * size * 4 / s / 1e9:.1f} GB/s)"
+check("GPU-to-GPU copies", copies)
+check("NCCL all-reduce", all_reduce)
+sys.exit(1 if bad else 0)
+PY
+  fi
   # Google's build has code for GTX 10 to RTX 40 and Hopper. On other cards it runs on the processor, which is not a fault.
   for g in $(gpu_ids); do
     if (( 16#$g < 16#1b00 || 16#$g >= 16#2900 )); then tf_gpu=0; fi
   done
-  if has_part tensorflow; then TF_GPU="$tf_gpu" TF_CPP_MIN_LOG_LEVEL=3 "${d}/main/bin/python" -s - <<'PY' || tf_rc=$?
+  if has_part tensorflow; then env -u CUDA_VISIBLE_DEVICES TF_GPU="$tf_gpu" TF_CPP_MIN_LOG_LEVEL=3 "${d}/main/bin/python" -s - <<'PY' || tf_rc=$?
 import os, sys
 expected = os.environ["TF_GPU"] == "1"
 def processor_only():
@@ -696,6 +769,7 @@ PY
     else note "FAIL  Docker: not set up for the GPUs. Run the install link again with --docker."; rc=1; fi
   fi
   if (( rc != 0 || (tf_rc != 0 && tf_rc != 2) )); then rc=1; say "FAILED - see the FAIL lines above."
+  elif $GPUS_APART; then say "Each GPU works, but they do not work together yet (see the FAIL lines above). Fix that before multi-GPU training, then run: qore-dlkit check"
   elif (( tf_rc == 2 )); then say "PASS. TensorFlow works, on the processor only."
   else say "PASS - this computer is ready."; fi
   return "$rc"
@@ -719,6 +793,7 @@ do_install() {
   local now=false
   if [[ "$(loaded_driver)" == "${DRIVER}".* && "$(loaded_driver)" == "$(modinfo -F version nvidia 2>/dev/null || true)" ]]; then
     now=true
+    INSTALLING=true
     if ! PARTS="${PARTS/docker/}" check_release "$QORE_RELEASE"; then
       if $REPAIR; then die "The test failed. Log: ${LOG}"; fi
       die "The test failed, so the Python set in use was not changed. Log: ${LOG}"
@@ -727,6 +802,7 @@ do_install() {
   activate "$QORE_RELEASE"
   install_commands
   setup_docker
+  if $GPUS_APART; then warn "The GPUs do not work together yet (see the FAIL lines above). Fix that before multi-GPU training, then run: qore-dlkit check"; fi
   if $now; then note "Open a new terminal and type python3."
   else
     approve_key

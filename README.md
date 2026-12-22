@@ -11,7 +11,7 @@
   <a href="https://github.com/SeLyOx/qore-dlkit/stargazers"><img src="https://img.shields.io/github/stars/SeLyOx/qore-dlkit?style=social" alt="GitHub stars"></a>
   <a href="https://github.com/SeLyOx/qore-dlkit/actions/workflows/tests.yml"><img src="https://github.com/SeLyOx/qore-dlkit/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-2026.12%20pre--release-orange" alt="Release: 2026.12 pre-release"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-2026.12.1%20pre--release-orange" alt="Release: 2026.12.1 pre-release"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Ubuntu-22.04%20%7C%2024.04%20%7C%2026.04-blue" alt="Ubuntu: 22.04, 24.04, 26.04"></a>
   <a href="#good-to-know"><img src="https://img.shields.io/badge/tested%20on-RTX%20PRO%202000%20Blackwell-brightgreen" alt="Tested on: RTX PRO 2000 Blackwell"></a>
 </p>
@@ -23,6 +23,15 @@ Stack on a computer that already has it.
 > **Pre-release.** 2026.12 has passed `qore-dlkit check` on one real computer so far: an NVIDIA RTX PRO 2000 Blackwell with
 > Ubuntu 24.04, kernel 7.0 and driver 620. Other cards and Ubuntu versions have only been through the automated tests. It replaces
 > the NVIDIA driver, so use a computer you can reinstall.
+
+**Safe by design**
+
+- Before changing anything, it asks apt what would happen, and stops if your desktop, network, kernel or Docker would be
+  removed.
+- If it stops early or you press Ctrl-C, apt is put back as it was.
+- Your kernel is not changed.
+- The Lambda Stack files it replaces are kept in `/var/backups/qore-dlkit`.
+- `qore-dlkit rollback` returns to the previous Python packages; `qore-dlkit uninstall` removes them.
 
 ## Install
 
@@ -78,7 +87,8 @@ Exact Python versions are in [`locks/`](locks).
 ### What's included
 
 - **Multi-GPU:** NCCL, and on NVSwitch servers (HGX / DGX) NVIDIA Fabric Manager, installed and turned on automatically.
-  `qore-dlkit check` trains on every GPU. Tested so far on a single-GPU computer only.
+  `qore-dlkit check` trains on every GPU and, with several GPUs, tests that they work together (NCCL all-reduce and
+  GPU-to-GPU copies). Tested so far on a single-GPU computer only.
 - **cuDNN, NCCL and NVIDIA's other CUDA libraries,** in the versions each framework was built with.
 - **Docker with GPU support** (NVIDIA Container Toolkit): optional, with `--docker` or the choice screen.
 - **Updates:** the driver stays on NVIDIA's long-term 620 branch (580 for older cards) and gets NVIDIA's fixes through
@@ -98,6 +108,15 @@ Open a new terminal. `python3`, `pip` and `jupyter lab` are ready.
 | `qore-dlkit uninstall` | Removes the Python packages and commands. The driver, CUDA and Docker stay |
 
 To update, run the installer again.
+
+Need other versions for one project, for example an older PyTorch? Give that project its own environment, and the kit's
+set stays as it is:
+
+```bash
+python3 -m venv ~/myproject/.venv
+source ~/myproject/.venv/bin/activate
+pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu130
+```
 
 ### Options
 
