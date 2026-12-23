@@ -20,6 +20,8 @@ Qore Deep Learning Kit sets up an Ubuntu computer for deep learning. It looks at
 them from their makers' own repositories, and gives you a command to prove that every GPU works. It can take the place of Lambda
 Stack on a computer that already has it.
 
+Website, with the versions for your GPU and Ubuntu: https://selyox.github.io/qore-dlkit/
+
 > **Pre-release.** 2026.12 has passed `qore-dlkit check` on one real computer so far: an NVIDIA RTX PRO 2000 Blackwell with
 > Ubuntu 24.04, kernel 7.0 and driver 620. Other cards and Ubuntu versions have only been through the automated tests. It replaces
 > the NVIDIA driver, so use a computer you can reinstall.

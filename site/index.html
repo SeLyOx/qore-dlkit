@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qore Deep Learning Kit: free Lambda Stack alternative for Ubuntu</title>
+<meta name="description" content="Install the NVIDIA driver, CUDA, PyTorch, TensorFlow and JAX on Ubuntu 22.04, 24.04 or 26.04 with one command. Free, MIT licensed, supports RTX 50 and Blackwell.">
+<link rel="canonical" href="https://selyox.github.io/qore-dlkit/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="text.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Qore Deep Learning Kit: free Lambda Stack alternative for Ubuntu">
+<meta property="og:description" content="The NVIDIA driver, CUDA, PyTorch, TensorFlow and JAX on Ubuntu, with one command.">
+<meta property="og:url" content="https://selyox.github.io/qore-dlkit/">
+<meta property="og:image" content="https://selyox.github.io/qore-dlkit/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Qore Deep Learning Kit","alternateName":"qore-dlkit","description":"One-command installer for the NVIDIA driver, CUDA, PyTorch, TensorFlow and JAX on Ubuntu 22.04, 24.04 and 26.04. Free alternative to Lambda Stack.","applicationCategory":"DeveloperApplication","operatingSystem":"Ubuntu 22.04, Ubuntu 24.04, Ubuntu 26.04","softwareVersion":"2026.12.1","license":"https://github.com/SeLyOx/qore-dlkit/blob/main/LICENSE","url":"https://selyox.github.io/qore-dlkit/","sameAs":"https://github.com/SeLyOx/qore-dlkit","downloadUrl":"https://raw.githubusercontent.com/SeLyOx/qore-dlkit/main/install-qore-dlkit.sh","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+@font-face{font-family:Hyper;src:url(text.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:HyperMono;src:url(mono.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light dark;--page:#fff;--ink:#22344A;--soft:#4C5F77;--blue:#1F63D0;--mist:#E8EFF8;--line:#C6D3E3;--deep:#22344A;--on-deep:#fff;--py:#D3E2F8;--cuda:#A9C7F2;--notice:#FFF3D6;--sel:#22344A;--on-sel:#fff}
+@media (prefers-color-scheme:dark){:root{--page:#152130;--ink:#E6EDF6;--soft:#A9B9CC;--blue:#83B1F7;--mist:#1E2E41;--line:#3A4E66;--deep:#0D1621;--on-deep:#E6EDF6;--py:#26405F;--cuda:#2C5388;--notice:#3A3118;--sel:#D3E2F8;--on-sel:#152130}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:400 1.0625rem/1.6 Hyper,system-ui,sans-serif}
+.wrap{max-width:72rem;margin:0 auto;padding:0 1.5rem}
+a{color:var(--blue);text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(2.1rem,4.6vw,3.35rem);font-weight:700;letter-spacing:-.022em}
+h2{font-size:clamp(1.6rem,2.8vw,2.1rem);font-weight:700;letter-spacing:-.015em}
+h3{font-size:1.125rem;font-weight:700;line-height:1.35}
+p{margin:0;max-width:66ch}
+code{font-family:HyperMono,ui-monospace,monospace;font-size:.95em}
+section{padding:4.5rem 0 0}
+section>p{margin-top:.9rem}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding-block:1.5rem}
+.top img{display:block;width:170px;height:auto}
+.top nav{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;justify-content:flex-end}
+.top a{color:var(--ink)}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:3rem 4rem;align-items:start;padding-top:2.75rem}
+.hero .lead{margin-top:1.4rem;font-size:1.2rem;line-height:1.55}
+.cmd{margin-top:2rem;background:var(--deep);color:var(--on-deep);border-radius:6px;padding:1.1rem 1.2rem}
+.cmd code{display:block;font-size:.98rem;line-height:1.6;overflow-wrap:anywhere}
+.cmd span{white-space:nowrap}
+.cmd button{margin-top:.9rem;font:600 1rem/1 Hyper,sans-serif;color:#22344A;background:#fff;border:0;border-radius:4px;padding:.7rem 1.1rem;cursor:pointer}
+.cmd button:hover{background:#D3E2F8}
+.cmd button:focus-visible{outline-color:#83B1F7}
+.under{margin-top:.9rem;color:var(--soft)}
+.notice{margin-top:1.75rem;background:var(--notice);padding:1rem 1.2rem;border-radius:6px}
+
+fieldset{border:0;margin:0 0 1rem;padding:0}
+legend{padding:0 0 .4rem;font-weight:600}
+.pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.pick label{position:relative;cursor:pointer}
+.pick label+label{border-left:1px solid var(--line)}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick span{display:block;height:100%;padding:.55rem .7rem;line-height:1.35;text-align:center}
+.pick input:checked+span{background:var(--sel);color:var(--on-sel);font-weight:600}
+.pick label:hover input:not(:checked)+span{background:var(--mist)}
+.pick input:focus-visible+span{outline:3px solid var(--blue);outline-offset:-4px}
+.stack{margin:1.4rem 0 0;display:grid;gap:3px}
+.stack div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.62rem 1.1rem;background:var(--py)}
+.stack div:first-child{border-radius:6px 6px 0 0}
+.stack .cuda{background:var(--cuda);padding-block:.85rem}
+.stack .driver{background:#1F63D0;color:#fff;padding-block:1.15rem}
+.stack .yours{background:none;border:1.5px dashed var(--line);border-radius:0 0 6px 6px}
+.stack dd{margin:0;font-size:1.3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;text-align:right}
+.stack .driver dd{font-size:2.3rem}
+.stack .yours dd{font-size:1.05rem;font-weight:400}
+.stack.off div:not(.yours){opacity:.35}
+#note{margin-top:.8rem;color:var(--soft);min-height:3.2em}
+
+.steps{list-style:none;counter-reset:s;margin:1.75rem 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2.5rem}
+.steps li{counter-increment:s}
+.steps h3::before{content:counter(s) ". "}
+.steps p{margin-top:.4rem}
+
+.scroll{overflow-x:auto;margin-top:1.75rem}
+table{border-collapse:collapse;width:100%;min-width:34rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;vertical-align:top;padding:.7rem 1.1rem;border-bottom:1px solid var(--line)}
+thead th,thead td{border-bottom:2px solid var(--ink)}
+tbody th{font-weight:400;color:var(--soft);padding-left:0}
+.ours{background:var(--mist);font-weight:600}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:1.5rem 4rem}
+.split ul{margin:0;padding:0;list-style:none}
+.split li{padding:.8rem 0;border-bottom:1px solid var(--line);max-width:70ch}
+.split li:first-child{padding-top:.2rem}
+.qa{columns:2;column-gap:4rem;margin-top:1.75rem}
+.qa div{break-inside:avoid;padding-bottom:1.9rem}
+.qa p{margin-top:.4rem}
+
+footer{margin-top:4rem;background:var(--mist);padding:2.5rem 0 3rem;font-size:.95rem}
+footer p+p{margin-top:.8rem}
+footer p{max-width:85ch}
+@media (max-width:60rem){.hero,.split{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:minmax(0,1fr);gap:1.5rem}.qa{columns:1}}
+@media (max-width:30rem){.top img{width:138px}.top nav a[href^="#"]{display:none}.cmd code{font-size:.84rem}table{min-width:0;font-size:.95rem}th,td{padding:.6rem .5rem}td code{overflow-wrap:anywhere}.hero{padding-top:1.25rem}section{padding-top:3.5rem}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <a href="https://github.com/SeLyOx/qore-dlkit" aria-label="Qore Deep Learning Kit on GitHub"><picture><source media="(prefers-color-scheme: dark)" srcset="logo-dark.svg"><img src="logo-light.svg" alt="Qore Deep Learning Kit" width="243" height="68"></picture></a>
+  <nav aria-label="Main"><a href="#compare">Compare</a><a href="#questions">Questions</a><a href="https://github.com/SeLyOx/qore-dlkit">GitHub</a></nav>
+</header>
+
+<main class="wrap">
+<div class="hero">
+  <div>
+    <h1>NVIDIA driver, CUDA, PyTorch, TensorFlow and JAX on Ubuntu, with one command</h1>
+    <p class="lead">Qore Deep Learning Kit looks at your GPU, installs the driver and versions that fit it, and gives you a command to test every GPU. It is a free, open source alternative to Lambda Stack.</p>
+    <div class="cmd">
+      <code id="cmd"><span>wget -nv -O-</span> <span>https://raw.githubusercontent.com/</span><wbr><span>SeLyOx/qore-dlkit/main/</span><wbr><span>install-qore-dlkit.sh | bash</span></code>
+      <button type="button" id="copy" hidden>Copy command</button>
+    </div>
+    <p class="under">You need an x86_64 computer with an NVIDIA GPU and 30 GB free. You can <a href="https://github.com/SeLyOx/qore-dlkit/blob/main/install-qore-dlkit.sh">read the installer</a> first.</p>
+    <p class="notice"><strong>This is a pre-release.</strong> It has passed its check on one real computer so far, an RTX PRO 2000 Blackwell with Ubuntu 24.04. Other cards and Ubuntu versions have only been through automated tests. It replaces your NVIDIA driver, so use a computer you can reinstall.</p>
+  </div>
+
+  <div>
+    <form id="picker" hidden>
+      <fieldset><legend>Your GPU</legend>
+        <div class="pick">
+          <label><input type="radio" name="gpu" value="new" checked><span>RTX 20 or newer, RTX PRO</span></label>
+          <label><input type="radio" name="gpu" value="old"><span>GTX 900, GTX 10, Titan V</span></label>
+        </div></fieldset>
+      <fieldset><legend>Your Ubuntu</legend>
+        <div class="pick">
+          <label><input type="radio" name="os" value="22.04"><span>22.04</span></label>
+          <label><input type="radio" name="os" value="24.04" checked><span>24.04</span></label>
+          <label><input type="radio" name="os" value="26.04"><span>26.04</span></label>
+        </div></fieldset>
+    </form>
+    <dl class="stack" id="stack">
+      <div><dt>JupyterLab</dt><dd id="v-lab">4.7.0</dd></div>
+      <div><dt>JAX</dt><dd id="v-jax">0.12.1</dd></div>
+      <div><dt>TensorFlow and Keras</dt><dd id="v-tf">2.22.0</dd></div>
+      <div><dt>PyTorch</dt><dd id="v-torch">2.15.0</dd></div>
+      <div class="cuda"><dt>CUDA toolkit</dt><dd id="v-cuda">13.3</dd></div>
+      <div class="driver"><dt>NVIDIA driver</dt><dd id="v-driver">620</dd></div>
+      <div class="yours"><dt>Your Ubuntu and kernel</dt><dd>not changed</dd></div>
+    </dl>
+    <p id="note" aria-live="polite">What you get on Ubuntu 24.04 with an RTX 20 series card or newer. The driver is always installed. You choose the rest.</p>
+  </div>
+</div>
+
+<section id="install">
+  <h2>From a fresh Ubuntu to a tested GPU</h2>
+  <ol class="steps">
+    <li><h3>Run the command</h3><p>A screen asks which parts you want: CUDA, PyTorch, TensorFlow, JAX, and Docker with GPU support. Docker is off unless you turn it on.</p></li>
+    <li><h3>Restart</h3><p>This loads the new driver. With Secure Boot on, you confirm a password once on a blue screen.</p></li>
+    <li><h3>Test every GPU</h3><p>Run <code>qore-dlkit check</code>. It does a short training run on each GPU. After that, <code>python3</code>, <code>pip</code> and <code>jupyter lab</code> are ready in any new terminal.</p></li>
+  </ol>
+</section>
+
+<section id="compare">
+  <h2>Compared with Lambda Stack</h2>
+  <p>Checked on 21 December 2026 against Lambda's public <a href="https://lambda.com/install-lambda-stack.sh">installer</a> and <a href="http://archive.lambdalabs.com/ubuntu/dists/noble/Release">package repository</a>. Lambda may have updated since, so check their site too.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Comparison table">
+  <table>
+    <thead><tr><td></td><th scope="col">Lambda Stack</th><th scope="col" class="ours">Qore Deep Learning Kit 2026.12</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">NVIDIA driver</th><td>570</td><td class="ours">620, or 580 for older cards</td></tr>
+      <tr><th scope="row">PyTorch</th><td>2.7.0</td><td class="ours">2.15.0</td></tr>
+      <tr><th scope="row">TensorFlow</th><td>2.19.0</td><td class="ours">2.22.0</td></tr>
+      <tr><th scope="row">Ubuntu 26.04 packages</th><td>None</td><td class="ours">Yes</td></tr>
+      <tr><th scope="row">Last package update</th><td>31 December 2025</td><td class="ours">December 2026</td></tr>
+      <tr><th scope="row">Framework updates</th><td><code>sudo apt dist-upgrade</code></td><td class="ours">Run the install command again</td></tr>
+      <tr><th scope="row">Undo a framework update</th><td>-</td><td class="ours"><code>qore-dlkit rollback</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="split">
+  <h2>What it checks before it changes your computer</h2>
+  <ul>
+    <li>It asks apt what would happen first, and stops if your desktop, network, kernel or Docker would be removed.</li>
+    <li>If it stops before replacing anything, or you press Ctrl-C, apt is put back as it was.</li>
+    <li>It downloads only from NVIDIA, Ubuntu, PyPI and pytorch.org. Python packages are pinned to exact versions and checksums.</li>
+    <li><code>qore-dlkit rollback</code> returns to the previous Python packages. <code>qore-dlkit uninstall</code> removes them. Both leave the driver in place.</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <div class="qa">
+    <div><h3>Which NVIDIA driver does an RTX 50 or Blackwell card need on Ubuntu?</h3><p>These cards need driver 570 or newer, with NVIDIA's open kernel modules. The kit installs driver 620, a long-term support branch, with the open modules.</p></div>
+    <div><h3>Does PyTorch work on RTX 50 and Blackwell cards?</h3><p>Yes. The kit installs PyTorch built for CUDA 13, which supports them. On Ubuntu 24.04 and 26.04 that is PyTorch 2.15.0; on 22.04 it is 2.14.1.</p></div>
+    <div><h3>Does TensorFlow use the GPU on RTX 50 cards?</h3><p>Yes, but the first run is slow. Google's build has no ready-made code for these cards, so the driver compiles it once, which can take several minutes. Full training was not tested, and some operations may not work yet.</p></div>
+    <div><h3>How do I replace Lambda Stack?</h3><p>Run the install command. It removes Lambda Stack and its driver, and installs this set in their place. Rollback does not bring Lambda Stack or its driver back, so back up anything you need first.</p></div>
+    <div><h3>Can I use it on Ubuntu 26.04?</h3><p>Yes, with an RTX 20 series card or newer. This has passed automated tests only. NVIDIA has no 26.04 driver for GTX 900, GTX 10 and Titan V cards.</p></div>
+    <div><h3>Does it work with several GPUs?</h3><p>It is built for it: <code>qore-dlkit check</code> trains on every GPU and tests that they work together. That test has not run on a real multi-GPU computer yet, so reports are welcome.</p></div>
+    <div><h3>Can one project use another PyTorch version?</h3><p>Yes. Give that project its own Python environment and install the version you need there. The kit's set stays as it is.</p></div>
+    <div><h3>Is it free?</h3><p>The installer is free under the MIT licence and comes without a warranty. The parts it downloads have their own licences, and NVIDIA's are not open source. The <a href="https://github.com/SeLyOx/qore-dlkit#licences">full list</a> is on GitHub.</p></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p>Found a problem, or ran it on a card we have not tested? <a href="https://github.com/SeLyOx/qore-dlkit/issues">Tell us on GitHub</a>. What changed is in the <a href="https://github.com/SeLyOx/qore-dlkit/blob/main/CHANGELOG.md">changelog</a>.</p>
+  <p>Qore Deep Learning Kit is an independent project. It is not affiliated with, endorsed by or sponsored by Lambda, Inc., NVIDIA Corporation, Canonical Ltd., Docker, Inc., Google LLC, the PyTorch Foundation, The Linux Foundation or Project Jupyter. Lambda and Lambda Stack are trademarks of Lambda, Inc. NVIDIA and CUDA are trademarks or registered trademarks of NVIDIA Corporation. Ubuntu is a registered trademark of Canonical Ltd. PyTorch is a trademark of The Linux Foundation. TensorFlow and JAX are trademarks of Google LLC. Other names may be trademarks of their owners.</p>
+  <p>Release 2026.12.1. Page updated 23 December 2026.</p>
+</div></footer>
+
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, form=$('picker'), copy=$('copy');
+  form.hidden=false;
+  function show(){
+    var old=form.gpu.value==='old', os=form.os.value, jammy=os==='22.04', none=old&&os==='26.04';
+    var v={driver:old?'580':'620',cuda:old?'12.6':'13.3',torch:(old||jammy)?'2.14.1':'2.15.0',tf:'2.22.0',jax:jammy?'0.6.2':'0.12.1',lab:jammy?'4.6.7':'4.7.0'};
+    for(var k in v) $('v-'+k).textContent=none?'none':v[k];
+    $('stack').classList.toggle('off',none);
+    $('note').textContent=none?'NVIDIA has no driver for these cards on Ubuntu 26.04. Use Ubuntu 24.04. The installer stops without changing anything.'
+      :old?'Driver 580 is the last one for these cards. On GTX 900 cards, TensorFlow runs on the processor only; PyTorch uses the GPU.'
+      :'What you get on Ubuntu '+os+' with an RTX 20 series card or newer. The driver is always installed. You choose the rest.';
+  }
+  form.addEventListener('change',show); show();
+  if(navigator.clipboard){
+    copy.hidden=false;
+    copy.addEventListener('click',function(){
+      navigator.clipboard.writeText($('cmd').textContent).then(function(){copy.textContent='Copied'},function(){copy.textContent='Select the text and copy it'});
+      setTimeout(function(){copy.textContent='Copy command'},2500);
+    });
+  }
+})();
+</script>
+</body>
+</html>
